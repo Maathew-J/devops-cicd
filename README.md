@@ -38,4 +38,4 @@ Port mapping: `8081:80`
 
 ## Author
 
-DevOps Deployment Team
+DevOps Deployment Team.
