@@ -1,0 +1,26 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+Backend/.env
+Frontend/.env
+
+# Dependencies
+node_modules/
+Backend/node_modules/
+Frontend/node_modules/
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+
+# Build output
+Frontend/dist/
+
+# Local backup
+devops-cicd-backup/
+
+# Logs
+*.log
+dockerfile.old-backup
