@@ -36,7 +36,7 @@ EOF
         stage('Build and Deploy') {
             steps {
                 sh '''
-                    docker compose config
+                    docker compose config --quiet
                     docker compose up -d --build --remove-orphans
                 '''
             }
