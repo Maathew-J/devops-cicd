@@ -1,35 +1,60 @@
-
 pipeline {
     agent any
 
-    stages {
+    environment {
+        COMPOSE_PROJECT_NAME = 'dm-sim-new'
+    }
 
+    stages {
         stage('Checkout') {
             steps {
-                echo 'Fetching source code from GitHub'
                 checkout scm
             }
         }
 
-        stage('Build') {
+        stage('Prepare Environment') {
             steps {
-                echo 'Building Docker image'
-                sh 'docker build -t devops-portfolio:latest .'
+                withCredentials([
+                    string(
+                        credentialsId: 'dm-sim-jwt-secret',
+                        variable: 'JWT_SECRET'
+                    )
+                ]) {
+                    sh '''
+                        umask 077
+                        cat > .env <<EOF
+JWT_SECRET=${JWT_SECRET}
+JWT_EXPIRES_IN=7d
+CORS_ORIGIN=http://16.179.139.20:8082
+ALLOW_ROLE_SWITCH=false
+EOF
+                    '''
+                }
             }
         }
 
-        stage('Deploy') {
+        stage('Build and Deploy') {
             steps {
-                echo 'Deploying application'
-
                 sh '''
-                    docker stop devops-portfolio || true
-                    docker rm devops-portfolio || true
+                    docker compose config
+                    docker compose up -d --build --remove-orphans
+                '''
+            }
+        }
 
-                    docker run -d \
-                        --name devops-portfolio \
-                        -p 8081:80 \
-                        devops-portfolio:latest
+        stage('Health Check') {
+            steps {
+                sh '''
+                    for i in $(seq 1 20); do
+                        if curl -fsS http://localhost:5001/health; then
+                            echo "Backend is healthy"
+                            exit 0
+                        fi
+                        sleep 3
+                    done
+
+                    echo "Backend health check failed"
+                    exit 1
                 '''
             }
         }
@@ -37,9 +62,8 @@ pipeline {
 
     post {
         success {
-            echo 'Deployment successful!'
+            echo 'DM Sim Labs deployment successful!'
         }
-
         failure {
             echo 'Deployment failed. Check console output.'
         }
